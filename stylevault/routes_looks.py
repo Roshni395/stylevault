@@ -1,11 +1,11 @@
 """Stylist and look routes."""
 import io
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from PIL import Image
 from pydantic import BaseModel
 
-from . import board, stylist
+from . import board, poses, stylist
 from .routes_items import image_response
 
 ID_FIELDS = ("outfit_ids", "footwear_ids", "jewellery_ids", "makeup_ids", "accessory_ids")
@@ -72,3 +72,35 @@ def register(app: FastAPI) -> None:
         ids = look_item_ids(require_look(look_id))
         db.increment_worn(ids)
         return {"updated": len(ids)}
+
+    @app.get("/api/looks/{look_id}/poses")
+    def look_poses(look_id: str) -> dict:
+        look = require_look(look_id)
+        items = [i for i in map(db.get_item, look_item_ids(look)) if i]
+        categories = {i["category"] for i in items}
+        suggested = poses.suggest_poses(categories, look["event"].get("occasion", ""))
+        return {"poses": [p.payload() for p in suggested]}
+
+    @app.post("/api/captures")
+    async def save_capture(file: UploadFile = File(...), look_id: str | None = Form(None),
+                           pose_id: str | None = Form(None)) -> dict:
+        try:
+            image = Image.open(io.BytesIO(await file.read()))
+            image.load()
+        except (OSError, ValueError):
+            raise HTTPException(400, "Not a readable image")
+        buf = io.BytesIO()
+        image.convert("RGB").save(buf, format="PNG")
+        capture = db.add_capture(look_id, pose_id)
+        vault.write(f"capture-{capture['id']}", buf.getvalue())
+        return capture
+
+    @app.get("/api/captures")
+    def list_captures() -> list[dict]:
+        return db.list_captures()
+
+    @app.get("/api/captures/{capture_id}")
+    def get_capture(capture_id: str) -> Response:
+        if not db.has_capture(capture_id):
+            raise HTTPException(404, "Capture not found")
+        return image_response(vault.read(f"capture-{capture_id}"))

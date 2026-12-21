@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS items (
 );
 CREATE TABLE IF NOT EXISTS profile (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS looks (id TEXT PRIMARY KEY, data TEXT NOT NULL, event TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS captures (id TEXT PRIMARY KEY, look_id TEXT, pose_id TEXT, created_at REAL NOT NULL);
 """
 
 JSON_FIELDS = ("colours", "occasions")
@@ -108,3 +109,15 @@ class Database:
         if not row:
             return None
         return {**json.loads(row["data"]), "event": json.loads(row["event"])}
+
+    def add_capture(self, look_id: str | None, pose_id: str | None) -> dict:
+        capture = {"id": new_id(), "look_id": look_id, "pose_id": pose_id, "created_at": time.time()}
+        self.conn.execute("INSERT INTO captures (id, look_id, pose_id, created_at) VALUES (:id, :look_id, :pose_id, :created_at)", capture)
+        self.conn.commit()
+        return capture
+
+    def list_captures(self) -> list[dict]:
+        return [dict(r) for r in self.conn.execute("SELECT * FROM captures ORDER BY created_at DESC")]
+
+    def has_capture(self, capture_id: str) -> bool:
+        return self.conn.execute("SELECT 1 FROM captures WHERE id = ?", (capture_id,)).fetchone() is not None
