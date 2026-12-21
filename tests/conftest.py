@@ -9,8 +9,11 @@ from stylevault.config import Settings
 
 
 @pytest.fixture(autouse=True)
-def no_ml(monkeypatch):
-    monkeypatch.setenv("STYLEVAULT_DISABLE_ML", "1")
+def no_ml(request, monkeypatch):
+    if request.node.get_closest_marker("ml"):
+        monkeypatch.delenv("STYLEVAULT_DISABLE_ML", raising=False)
+    else:
+        monkeypatch.setenv("STYLEVAULT_DISABLE_ML", "1")
 
 
 @pytest.fixture
