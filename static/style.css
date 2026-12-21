@@ -1,0 +1,2 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #faf7f2; color: #222; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #2b2118; color: #f3e9dc; }

@@ -1,0 +1,34 @@
+# Images (sample images are allowed only under docs/assets/)
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+!docs/assets/**
+
+# Secrets and databases
+.env
+.env.*
+*.db
+*.sqlite3
+
+# Data and models
+.stylevault-data/
+stylevault-data/
+data/
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+*.bin
+*.enc
+*.token
+models/
+outputs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
