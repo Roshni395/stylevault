@@ -34,6 +34,14 @@ def test_edit_item(client):
     assert client.patch(f"/api/items/{item_id}", json={"category": "heels"}).status_code == 400
 
 
+def test_category_change_renames_only_auto_names(client):
+    item = upload(client).json()["items"][0]
+    assert item["name"] == "Red top"
+    assert client.patch(f"/api/items/{item['id']}", json={"category": "kurta"}).json()["name"] == "Red kurta"
+    client.patch(f"/api/items/{item['id']}", json={"name": "Mum's kurta"})
+    assert client.patch(f"/api/items/{item['id']}", json={"category": "shirt"}).json()["name"] == "Mum's kurta"
+
+
 def test_delete_item(client):
     item_id = upload(client).json()["items"][0]["id"]
     assert client.delete(f"/api/items/{item_id}").status_code == 200

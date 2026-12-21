@@ -23,6 +23,10 @@ class ItemPatch(BaseModel):
     notes: str | None = None
 
 
+def auto_name(colours: list[dict], category: str) -> str:
+    return f"{colours[0]['name'].title()} {category}" if colours else category.title()
+
+
 def image_response(data: bytes) -> Response:
     return Response(data, media_type="image/png", headers={"Cache-Control": "no-store"})
 
@@ -42,7 +46,7 @@ def build_item_fields(image: Image.Image, kind_hint: str | None) -> tuple[dict, 
         colours = dominant_colors(cutout, k=3)
     fields = {
         "kind": kind, "category": category,
-        "name": f"{colours[0]['name'].title()} {category}".strip() if colours else category.title(),
+        "name": auto_name(colours, category),
         "colours": colours, "pattern": tags["pattern"], "occasions": tags["occasions"],
         "formality": formality_of(category), "season": "all-season",
         "shade": colours[0]["hex"] if kind == "makeup" and colours else None, "notes": "",
@@ -97,6 +101,9 @@ def register(app: FastAPI) -> None:
             raise HTTPException(400, "Unknown occasion")
         if not 1 <= changes.get("formality", 1) <= 5:
             raise HTTPException(400, "Formality must be 1 to 5")
+        renamed_by_hand = "name" in changes or current["name"] != auto_name(current["colours"], current["category"])
+        if not renamed_by_hand and category != current["category"]:
+            changes["name"] = auto_name(changes.get("colours", current["colours"]), category)
         return db.update_item(item_id, changes)  # type: ignore[return-value]
 
     @app.delete("/api/items/{item_id}")
