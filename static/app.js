@@ -1,4 +1,5 @@
 import { $, el, getJSON, state } from "./api.js";
+import { initActions } from "./actions.js";
 import { initProfile } from "./profile.js";
 import { initStylist } from "./stylist.js";
 import { initWardrobe } from "./wardrobe.js";
@@ -28,3 +29,4 @@ initTabs();
 await initWardrobe();
 await initProfile();
 initStylist();
+initActions();

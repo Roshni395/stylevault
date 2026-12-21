@@ -1,8 +1,12 @@
 """Stylist and look routes."""
-from fastapi import FastAPI, HTTPException
+import io
+
+from fastapi import FastAPI, HTTPException, Response
+from PIL import Image
 from pydantic import BaseModel
 
-from . import stylist
+from . import board, stylist
+from .routes_items import image_response
 
 ID_FIELDS = ("outfit_ids", "footwear_ids", "jewellery_ids", "makeup_ids", "accessory_ids")
 
@@ -21,7 +25,7 @@ def look_item_ids(look: dict) -> list[str]:
 
 
 def register(app: FastAPI) -> None:
-    db, settings = app.state.db, app.state.settings
+    db, vault, settings = app.state.db, app.state.vault, app.state.settings
 
     def require_look(look_id: str) -> dict:
         look = db.get_look(look_id)
@@ -42,6 +46,26 @@ def register(app: FastAPI) -> None:
     @app.get("/api/looks/{look_id}")
     def get_look(look_id: str) -> dict:
         return require_look(look_id)
+
+    @app.get("/api/looks/{look_id}/board.png")
+    def board_png(look_id: str) -> Response:
+        look = require_look(look_id)
+        tiles, swatches = [], []
+        for field in ID_FIELDS:
+            for item_id in look[field]:
+                item = db.get_item(item_id)
+                if not item:
+                    continue
+                if item["kind"] == "makeup":
+                    swatches += [s for s in [board.swatch_for(item)] if s]
+                else:
+                    tiles.append((item["name"], Image.open(io.BytesIO(vault.read(f"item-{item_id}")))))
+        event = look["event"]
+        subtitle = " · ".join(v for v in (event.get("occasion"), event.get("time_of_day"), event.get("setting")) if v)
+        image = board.build_board(look["title"], subtitle or event.get("description", ""), tiles, swatches)
+        buf = io.BytesIO()
+        image.save(buf, format="PNG")
+        return image_response(buf.getvalue())
 
     @app.post("/api/looks/{look_id}/worn")
     def mark_worn(look_id: str) -> dict:
