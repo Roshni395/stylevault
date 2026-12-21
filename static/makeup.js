@@ -108,8 +108,10 @@ function paintLiner(ctx, pt, shade, kajal) {
   ctx.restore();
 }
 
-function drawPiece(ctx, image, anchor, width, angle, mirror = false) {
-  const height = width * (image.naturalHeight / image.naturalWidth);
+// Fits the image inside a width x height box (keeping its shape), hanging from the anchor point.
+function drawPiece(ctx, image, anchor, box, angle, mirror = false) {
+  const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
+  const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
   ctx.save();
   ctx.translate(anchor.x, anchor.y);
   ctx.rotate(angle);
@@ -131,18 +133,19 @@ function render(canvas, base, lm, opts, images, items) {
   if (opts.blush) paintBlush(ctx, pt, items.blush?.shade || "#e8837a", faceWidth);
   if (opts.liner) paintLiner(ctx, pt, items.liner?.shade || "#1a1412", items.liner?.category === "kajal");
   if (opts.earrings && images.earrings) {
-    const size = faceHeight * 0.22;
-    drawPiece(ctx, images.earrings, { ...pt(EAR_SIDE.right), y: pt(EAR_SIDE.right).y + faceHeight * 0.04 }, size, roll);
-    drawPiece(ctx, images.earrings, { ...pt(EAR_SIDE.left), y: pt(EAR_SIDE.left).y + faceHeight * 0.04 }, size, roll, true);
+    const box = { width: faceHeight * 0.2, height: faceHeight * 0.3 };
+    drawPiece(ctx, images.earrings, { ...pt(EAR_SIDE.right), y: pt(EAR_SIDE.right).y + faceHeight * 0.04 }, box, roll);
+    drawPiece(ctx, images.earrings, { ...pt(EAR_SIDE.left), y: pt(EAR_SIDE.left).y + faceHeight * 0.04 }, box, roll, true);
   }
   if (opts.necklace && images.necklace) {
     const chin = pt(CHIN);
-    drawPiece(ctx, images.necklace, { x: chin.x, y: chin.y + faceHeight * 0.12 }, faceWidth * 1.15, roll);
+    drawPiece(ctx, images.necklace, { x: chin.x, y: chin.y + faceHeight * 0.12 },
+      { width: faceWidth * 1.15, height: faceHeight * 0.45 }, roll);
   }
   if (opts.tikka && images.tikka) {
     const top = pt(FOREHEAD_TOP);
     const eyes = mix(pt(EYES.right.outer), pt(EYES.left.outer), 0.5);
-    drawPiece(ctx, images.tikka, mix(top, eyes, 0.14), faceWidth * 0.16, roll);
+    drawPiece(ctx, images.tikka, mix(top, eyes, 0.14), { width: faceWidth * 0.16, height: faceHeight * 0.22 }, roll);
   }
 }
 

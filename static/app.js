@@ -32,3 +32,4 @@ await initProfile();
 initStylist();
 initActions();
 initCoach();
+document.body.dataset.ready = "1";
