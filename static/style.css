@@ -25,6 +25,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px; }
 .card h2, dialog h2 { margin-top: 0; }
 label { display: block; margin: 8px 0; font-size: .9rem; color: var(--muted); }
 input, select, textarea { display: block; width: 100%; padding: 7px; margin-top: 3px; border: 1px solid var(--line); border-radius: 6px; font: inherit; color: var(--ink); background: #fff; }
+input[hidden] { display: none; }
 input[type=color] { height: 36px; padding: 2px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-top: 14px; }
 .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; }
