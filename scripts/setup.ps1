@@ -3,11 +3,25 @@ param([switch]$NoML)
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
-py -3.11 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install --upgrade pip
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+function Find-Python {
+    foreach ($version in "3.11", "3.13") {
+        & py "-$version" --version *> $null
+        if ($LASTEXITCODE -eq 0) { return $version }
+    }
+    throw "Python 3.11 or 3.13 is required but neither was found. Install one from https://www.python.org/downloads/ and retry."
+}
+
+if (-not (Test-Path .\.venv\Scripts\python.exe)) {
+    $version = Find-Python
+    Write-Host "Creating .venv with Python $version"
+    & py "-$version" -m venv .venv
+}
+
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install --upgrade pip
+& $python -m pip install -r requirements.txt
 if (-not $NoML) {
-    & .\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt
+    & $python -m pip install -r requirements-ml.txt
 }
 
 git config core.hooksPath .githooks
