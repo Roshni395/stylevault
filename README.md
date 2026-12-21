@@ -4,9 +4,11 @@ A private AI fashion stylist that runs entirely on your own laptop. Photograph e
 
 Your photos never leave your machine: no cloud AI, no uploads, no telemetry, and every image is encrypted on disk.
 
-![Sample outfit board](docs/assets/sample-board.png)
+![Demo: wardrobe, stylist, outfit board and pose coach](docs/assets/demo.gif)
 
-*The board above is built from synthetic sample items, not real photos.*
+*The demo and the board below use synthetic sample items, not real photos.*
+
+![Sample outfit board](docs/assets/sample-board.png)
 
 ## Features
 
@@ -69,24 +71,24 @@ flowchart LR
 
 ## Setup (Windows 11, PowerShell)
 
-Requires Python 3.11 (`py -3.11`) and Git.
+Requires Git and Python 3.11 or 3.13 (`setup.ps1` uses 3.11 if present, otherwise 3.13, and stops with a clear message if neither is installed).
 
 ```powershell
-git clone <your-repo-url> stylevault
+git clone https://github.com/<you>/stylevault.git
 cd stylevault
 .\scripts\setup.ps1          # add -NoML to skip torch, open_clip and rembg
 .\scripts\run.ps1
 ```
 
-On first run you choose a passphrase; your browser opens at `http://127.0.0.1:8765`.
+On first run you choose a passphrase in the terminal; your browser opens at `http://127.0.0.1:8765`.
 
-The ML extras download CPU-only PyTorch and the model weights on first use (a few hundred MB). Everything runs on CPU.
+Everything runs on CPU. Downloads on first use (measured sizes): CPU PyTorch plus libraries (about 1 GB of wheels), CLIP ViT-B-32 weights (605 MB, fetched from Hugging Face on the first tagged upload), the u2net background model (176 MB, fetched on the first background removal), and MediaPipe's wasm and models (fetched by the browser the first time you open the preview or the coach).
 
 ### Ollama (optional, for the AI stylist)
 
 ```powershell
 winget install Ollama.Ollama
-ollama pull qwen2.5:7b
+ollama pull qwen2.5:7b        # 4.7 GB
 ```
 
 Use another model with `$env:STYLEVAULT_LLM = "llama3.1:8b"` before running. Other settings: `STYLEVAULT_PORT`, `STYLEVAULT_OLLAMA_URL`, `STYLEVAULT_LLM_TIMEOUT` (seconds, default 120).
@@ -94,8 +96,23 @@ Use another model with `$env:STYLEVAULT_LLM = "llama3.1:8b"` before running. Oth
 ### Tests
 
 ```powershell
-.\.venv\Scripts\python -m pytest
+.\.venv\Scripts\python -m pytest                      # everything; groups skip themselves if their dependencies are missing
+.\.venv\Scripts\python -m pytest -m "not ollama and not ml and not e2e"   # fast unit tests only (about 15 s)
+.\.venv\Scripts\python -m pytest -m ollama            # real local LLM, needs Ollama running with the model (about 4 min)
+.\.venv\Scripts\python -m pytest -m ml                # real CLIP and rembg, needs requirements-ml.txt (about 20 s warm)
 ```
+
+Browser tests need the dev extras once:
+
+```powershell
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python -m playwright install chromium
+.\.venv\Scripts\python -m pytest -m e2e               # about 45 s
+```
+
+The e2e tests start the real server with a temporary data folder, use `STYLEVAULT_PASSPHRASE` (for tests and automation only; the app prints a warning when it is set), download MediaPipe's public sample face and pose images into your temp folder (never into the repo), and feed Chromium a fake camera made from the sample pose. Screenshots go to `%TEMP%\stylevault-e2e-assets\screenshots`.
+
+To regenerate the demo GIF from synthetic items: `.\.venv\Scripts\python -m scripts.make_demo_gif`.
 
 ## Usage
 
@@ -118,12 +135,28 @@ class TryOnBackend(Protocol):
 
 Once you have an RTX GPU, write a class that wraps a model such as FASHN VTON v1.5 or CatVTON, installs its own requirements, returns `True` from `available()` when CUDA and the weights are present, and returns a PNG from `render()`. Then assign it in `create_app` (`app.state.tryon = YourBackend()`). `POST /api/looks/{id}/tryon` already passes it your full-body photo and the look's main garment, and the header badge turns on.
 
+## Measured on this laptop (i7-1360P, 16 GB, CPU only)
+
+| Step | Time |
+| --- | --- |
+| Upload: background removal (u2net) | about 0.6 s per image (about 3.7 s for the first image, which loads the model) |
+| Upload: CLIP tagging (category, pattern, occasions) | about 3 s per image, plus a one-off 6 to 13 s model load |
+| Upload: colour extraction, resize | under 0.1 s |
+| AI stylist (`qwen2.5:7b`), one suggestion | 58 to 88 s (the first call also loads the model) |
+| Rule-based stylist | under 0.1 s |
+| Outfit board | under 1 s |
+| Makeup preview: open, load the face model, detect and paint | about 13 s in the browser test (models already downloaded) |
+| Pose coach: start camera and show the first score and hint | about 11 s in the browser test (models already downloaded) |
+| Full test suite (55 tests: unit, ML, Ollama, browser) | about 5 min, of which about 4 min is the real LLM |
+
 ## Limitations
 
 - No realistic try-on without an NVIDIA GPU; the face preview is a 2D overlay.
-- CLIP tagging is zero-shot and sometimes wrong, so expect to fix categories by hand.
-- On CPU, the local LLM takes roughly 20 to 60 seconds per suggestion. Its output is validated, and invalid looks are replaced by rule-based ones.
+- CLIP tagging is zero-shot and sometimes wrong, so expect to fix categories by hand. Choosing a kind when you upload helps a lot: in a small check on real photos plus synthetic garments, hinted uploads landed on the right or a neighbouring category (a palazzo became "trousers", jhumkas became "earrings", a saree close-up became "dupatta"), while unhinted uploads were often wrong (juttis tagged as earrings, a clutch as a nose pin). Occasion tags are weak guesses.
+- On CPU, the local LLM takes about a minute per suggestion. Its output is validated: in a run of 9 looks the model invented no ids, but 2 had incomplete outfits and were replaced by rule-based looks. Its explanation text can mention items the validator removed.
+- Background removal uses u2net, so thin or low-contrast items (sheer dupattas, silver jewellery on white) may be cut badly.
 - MediaPipe's wasm and models are fetched from a CDN the first time you use the preview or the coach, so those features need internet once.
+- Python 3.11 was not available on the development machine, so the suite was run on 3.13; the code avoids anything newer than 3.11.
 - The pose stick figures are frontal schematics; some poses (seated, walking) only approximate the real posture.
 
 ## Roadmap
@@ -139,7 +172,7 @@ Once you have an RTX GPU, write a class that wraps a model such as FASHN VTON v1
 stylevault/   config, vault, db, taxonomy, colors, vision, stylist, rules, board, poses, tryon, routes, app
 static/       index.html, style.css and the ES modules (app, wardrobe, profile, stylist, makeup, posecoach, ...)
 tests/        pytest suite
-scripts/      setup.ps1, run.ps1, make_sample_assets.py
+scripts/      setup.ps1, run.ps1, make_sample_assets.py, make_demo_gif.py
 .githooks/    pre-commit
 ```
 
