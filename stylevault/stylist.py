@@ -5,7 +5,7 @@ import httpx
 
 from . import rules
 from .config import Settings
-from .taxonomy import BOTTOMS, LAYERS, ONE_PIECES, TOPS
+from .taxonomy import BOTTOMS, ETHNIC_OCCASIONS, LAYERS, OCCASIONS, ONE_PIECES, TOPS
 
 SLOTS = list(rules.SLOT_KINDS)
 SYSTEM_PROMPT = (
@@ -15,7 +15,11 @@ SYSTEM_PROMPT = (
     "saree, lehenga), or one top plus one bottom. Respect the person's undertone, liked styles and avoid list. "
     "Answer with strict JSON only: {\"looks\": [{\"title\": str, \"outfit_ids\": [str], \"footwear_ids\": [str], "
     "\"jewellery_ids\": [str], \"makeup_ids\": [str], \"accessory_ids\": [str], \"makeup_look\": str, "
-    "\"hair\": str, \"why\": str}]}. Looks must not share their main outfit piece."
+    "\"hair\": str, \"why\": str}]}. Looks must not share their main outfit piece. "
+    "Dress to the target formality (1 casual, 3 smart, 5 very formal): at formality 1-2 use simple footwear "
+    "(sneakers, flats, sandals) and at most two small jewellery pieces; at 4-5 use heels or juttis and a fuller "
+    "jewellery set. Maang tikka, jhumkas and bangles only suit ethnic events such as sangeet, wedding, festival, "
+    "pooja, mehendi. Never put sneakers with formal wear. In \"why\" mention only items you actually chose."
 )
 
 
@@ -44,7 +48,7 @@ def build_messages(items: list[dict], profile: dict, event: dict) -> list[dict]:
         f"Inventory (id | kind/category | name | colours | pattern | occasions | formality):\n{inventory_lines(items)}\n\n"
         f"Profile: undertone={profile['undertone']}; likes={', '.join(profile['styles']) or '-'}; "
         f"avoids={', '.join(profile['avoid']) or '-'}; note={profile['note'] or '-'}\n"
-        f"Event: {json.dumps(event)}"
+        f"Event: {json.dumps(event)}\nTarget formality: {OCCASIONS.get(event.get('occasion', ''), 2)}"
     )
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
@@ -85,6 +89,13 @@ def _normalise_outfit(ids: list[str], by_id: dict[str, dict]) -> list[str] | Non
     return core + layers[:2]
 
 
+def _fit_jewellery(ids: list[str], by_id: dict[str, dict], ctx: rules.Context) -> list[str]:
+    """Keep jewellery in proportion to the event: no maang tikka off ethnic occasions, at most two pieces when casual."""
+    if ctx.occasion not in ETHNIC_OCCASIONS:
+        ids = [i for i in ids if by_id[i]["category"] != "maang tikka"]
+    return ids[:2] if ctx.target <= 2 else ids
+
+
 def validate_look(raw: dict, items: list[dict], profile: dict, ctx: rules.Context) -> dict | None:
     by_id = {i["id"]: i for i in items}
     avoid = profile.get("avoid", [])
@@ -99,6 +110,7 @@ def validate_look(raw: dict, items: list[dict], profile: dict, ctx: rules.Contex
     if "saree" in have and not {"blouse"} & have:
         outfit += [e["id"] for e in rules.outfit_extras(pieces, ctx) if e["category"] == "blouse"]
     slots["outfit_ids"] = outfit
+    slots["jewellery_ids"] = _fit_jewellery(slots["jewellery_ids"], by_id, ctx)
     fallback = rules.build_look([p for p in pieces if p["category"] not in LAYERS][:2], ctx)
     text = {key: str(raw.get(key) or "").strip() or fallback[key] for key in ("title", "makeup_look", "hair", "why")}
     return {**text, **slots}

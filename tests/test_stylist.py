@@ -1,45 +1,12 @@
-import itertools
-
 import pytest
 
+from factories import assert_complete, make, profile as stylist_profile, sample_inventory
 from stylevault import rules, stylist
-from stylevault.colors import PALETTE
-from stylevault.taxonomy import BOTTOMS, ONE_PIECES, TOPS, category_kind, formality_of
-
-_ids = itertools.count(1)
-
-
-def make(category: str, colour: str = "black", occasions: list[str] | None = None, worn: int = 0, **extra) -> dict:
-    return {
-        "id": f"i{next(_ids):03d}", "kind": category_kind(category), "category": category,
-        "name": f"{colour.title()} {category}", "colours": [{"hex": PALETTE[colour], "name": colour, "share": 1.0}],
-        "pattern": "solid", "occasions": occasions or [], "formality": formality_of(category), "season": "all-season",
-        "shade": PALETTE[colour] if category_kind(category) == "makeup" else None, "notes": "", "times_worn": worn, **extra,
-    }
 
 
 @pytest.fixture
 def inventory() -> list[dict]:
-    return [
-        make("saree", "maroon", ["wedding", "sangeet"]), make("lehenga", "pink", ["sangeet"]),
-        make("anarkali", "teal", ["festival"]), make("kurta", "mustard"), make("palazzo", "white"),
-        make("jeans", "navy"), make("t-shirt", "white"), make("blouse", "gold"), make("dupatta", "maroon"),
-        make("dress", "black", ["party"]),
-        make("heels", "gold"), make("juttis", "beige"), make("sneakers", "white"),
-        make("jhumkas", "gold"), make("necklace", "gold"), make("bangles", "gold"), make("maang tikka", "gold"),
-        make("studs", "silver"),
-        make("lipstick", "maroon"), make("lipstick", "pink"), make("kajal", "black"), make("blush", "peach"),
-        make("clutch", "gold"), make("bag", "brown"),
-    ]
-
-
-def assert_complete(look: dict, by_id: dict[str, dict]) -> None:
-    cats = [by_id[i]["category"] for i in look["outfit_ids"]]
-    has_one_piece = any(c in ONE_PIECES for c in cats)
-    assert has_one_piece or (any(c in TOPS for c in cats) and any(c in BOTTOMS for c in cats))
-    for slot, kind in rules.SLOT_KINDS.items():
-        assert all(by_id[i]["kind"] == kind for i in look[slot])
-    assert look["why"] and look["hair"] and look["makeup_look"]
+    return sample_inventory()
 
 
 def test_rules_return_complete_distinct_looks(inventory):
@@ -152,5 +119,16 @@ def test_stylist_needs_items(client):
     assert client.post("/api/stylist", json={"description": "x"}).status_code == 400
 
 
-def stylist_profile(**overrides) -> dict:
-    return {"undertone": "warm", "styles": [], "avoid": [], "note": "", **overrides}
+
+def test_validator_keeps_jewellery_in_proportion(inventory):
+    by_cat = {i["category"]: i for i in inventory}
+    raw = {"outfit_ids": [by_cat["dress"]["id"]],
+           "jewellery_ids": [by_cat["maang tikka"]["id"], by_cat["necklace"]["id"], by_cat["studs"]["id"], by_cat["bangles"]["id"]]}
+    casual = stylist.validate_look(raw, inventory, stylist_profile(), rules.Context(inventory, stylist_profile(), "college"))
+    assert [by_cat_id(inventory, i) for i in casual["jewellery_ids"]] == ["necklace", "studs"]
+    grand = stylist.validate_look(raw, inventory, stylist_profile(), rules.Context(inventory, stylist_profile(), "sangeet"))
+    assert len(grand["jewellery_ids"]) == 4
+
+
+def by_cat_id(inventory, item_id):
+    return next(i["category"] for i in inventory if i["id"] == item_id)
