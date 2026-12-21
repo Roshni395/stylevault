@@ -9,6 +9,7 @@ from . import routes_items, routes_looks, routes_profile, stylist, vision
 from .config import Settings
 from .db import Database
 from .taxonomy import taxonomy_payload
+from .tryon import NullBackend
 from .vault import Vault
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -20,6 +21,7 @@ def create_app(settings: Settings, passphrase: str) -> FastAPI:
     db = Database(settings.data_dir / "stylevault.db")
     app = FastAPI(title="StyleVault", docs_url=None, redoc_url=None)
     app.state.settings, app.state.vault, app.state.db = settings, vault, db
+    app.state.tryon = NullBackend()
 
     @app.get("/api/status")
     def status() -> dict:
@@ -27,7 +29,7 @@ def create_app(settings: Settings, passphrase: str) -> FastAPI:
         llm = stylist.ollama_available(settings)
         return {
             "clip": ml["clip"], "rembg": ml["rembg"], "llm": llm, "llm_model": settings.llm_model,
-            "tryon": False,
+            "tryon": app.state.tryon.available(),
             "stylist_mode": "llm" if llm else "rules",
         }
 

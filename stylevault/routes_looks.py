@@ -5,7 +5,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from PIL import Image
 from pydantic import BaseModel
 
-from . import board, poses, stylist
+from . import board, poses, stylist, tryon
 from .routes_items import image_response
 
 ID_FIELDS = ("outfit_ids", "footwear_ids", "jewellery_ids", "makeup_ids", "accessory_ids")
@@ -80,6 +80,20 @@ def register(app: FastAPI) -> None:
         categories = {i["category"] for i in items}
         suggested = poses.suggest_poses(categories, look["event"].get("occasion", ""))
         return {"poses": [p.payload() for p in suggested]}
+
+    @app.post("/api/looks/{look_id}/tryon")
+    def try_on(look_id: str) -> Response:
+        look = require_look(look_id)
+        backend = app.state.tryon
+        if not backend.available():
+            raise HTTPException(501, tryon.UNAVAILABLE_MESSAGE)
+        if not vault.exists("profile-body"):
+            raise HTTPException(400, "Upload a full-body photo in the Profile tab first.")
+        garment = next((i for i in map(db.get_item, look["outfit_ids"]) if i), None)
+        if not garment:
+            raise HTTPException(404, "This look has no outfit items left.")
+        result = backend.render(vault.read("profile-body"), vault.read(f"item-{garment['id']}"), garment["category"])
+        return image_response(result)
 
     @app.post("/api/captures")
     async def save_capture(file: UploadFile = File(...), look_id: str | None = Form(None),
