@@ -1,7 +1,10 @@
 """Hand-built wardrobe data shared by the stylist tests."""
+import io
 import itertools
 
 from stylevault.colors import PALETTE
+from PIL import Image
+
 from stylevault import rules
 from stylevault.taxonomy import BOTTOMS, ONE_PIECES, TOPS, category_kind, formality_of
 
@@ -42,3 +45,9 @@ def assert_complete(look: dict, by_id: dict[str, dict]) -> None:
     for slot, kind in rules.SLOT_KINDS.items():
         assert all(by_id[i]["kind"] == kind for i in look[slot])
     assert look["why"] and look["hair"] and look["makeup_look"]
+
+
+def png_bytes(color: tuple[int, int, int] = (200, 30, 30), size: tuple[int, int] = (120, 160)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", size, color).save(buf, format="PNG")
+    return buf.getvalue()

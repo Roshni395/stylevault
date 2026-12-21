@@ -99,7 +99,7 @@ def test_unreachable_ollama_falls_back_to_rules(inventory, settings):
 
 
 def test_stylist_route_and_worn(client):
-    from conftest import png_bytes
+    from factories import png_bytes
 
     for kind, colour in [("clothing", (200, 30, 30)), ("clothing", (20, 20, 120)), ("footwear", (240, 240, 240))]:
         client.post("/api/items", files=[("files", ("a.png", png_bytes(colour), "image/png"))], data={"kind": kind})

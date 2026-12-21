@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import png_bytes
+from factories import png_bytes
 from PIL import Image
 
 from stylevault import vision

@@ -1,4 +1,4 @@
-from conftest import png_bytes
+from factories import png_bytes
 
 
 def test_profile_defaults_and_update(client):

@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from conftest import SCREENSHOTS, sample_image, solid_png
+from e2e_helpers import SCREENSHOTS, sample_image, solid_png
 
 pytestmark = pytest.mark.e2e
 

@@ -1,6 +1,6 @@
 import io
 
-from conftest import png_bytes
+from factories import png_bytes
 from PIL import Image
 
 

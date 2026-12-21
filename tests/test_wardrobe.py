@@ -1,4 +1,4 @@
-from conftest import png_bytes
+from factories import png_bytes
 
 
 def upload(client, color=(200, 30, 30), kind="clothing", name="shirt.png"):
