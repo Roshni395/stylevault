@@ -1,4 +1,5 @@
 import { $, el, getJSON, state } from "./api.js";
+import { initProfile } from "./profile.js";
 import { initWardrobe } from "./wardrobe.js";
 
 function renderStatus() {
@@ -24,3 +25,4 @@ function initTabs() {
 renderStatus();
 initTabs();
 await initWardrobe();
+await initProfile();
