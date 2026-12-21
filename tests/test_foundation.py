@@ -43,3 +43,16 @@ def test_status_and_taxonomy(client):
     taxonomy = client.get("/api/taxonomy").json()
     assert "saree" in taxonomy["categories"]["clothing"]
     assert taxonomy["occasions"]["wedding"] == 5
+
+
+def test_database_survives_parallel_requests(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from stylevault.db import Database
+
+    db = Database(tmp_path / "t.db")
+    item = db.add_item({"kind": "clothing", "category": "top", "name": "x", "colours": [], "pattern": "solid",
+                        "occasions": [], "formality": 2, "season": "all-season", "shade": None, "notes": ""})
+    with ThreadPoolExecutor(16) as pool:
+        results = list(pool.map(lambda _: db.get_item(item["id"]) and len(db.list_items()), range(400)))
+    assert set(results) == {1}
