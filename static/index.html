@@ -7,8 +7,96 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header><h1>StyleVault</h1><div id="status"></div></header>
-  <main><p>Loading…</p></main>
+  <header>
+    <h1>StyleVault</h1>
+    <nav id="tabs">
+      <button data-tab="wardrobe" class="active">Wardrobe</button>
+      <button data-tab="profile">Profile</button>
+      <button data-tab="stylist">Stylist</button>
+      <button data-tab="coach">Pose Coach</button>
+    </nav>
+    <div id="status" class="badges"></div>
+  </header>
+  <main>
+    <section id="wardrobe" class="tab active">
+      <div class="toolbar">
+        <label class="btn">Add photos
+          <input id="upload-files" type="file" accept="image/*" multiple hidden>
+        </label>
+        <select id="upload-kind"></select>
+        <span class="spacer"></span>
+        <div id="kind-filter" class="chips"></div>
+      </div>
+      <p id="upload-msg" class="note"></p>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <section id="profile" class="tab">
+      <div class="two-col">
+        <form id="profile-form" class="card">
+          <h2>About you</h2>
+          <label>Skin undertone <select name="undertone"></select></label>
+          <label>Styles I like (comma separated)<input name="styles" placeholder="elegant, minimal, traditional"></label>
+          <label>Things I avoid (colours or categories)<input name="avoid" placeholder="yellow, shorts"></label>
+          <label>Note<textarea name="note" rows="3"></textarea></label>
+          <button class="btn" type="submit">Save profile</button>
+          <span id="profile-msg" class="note"></span>
+        </form>
+        <div class="card">
+          <h2>Your photos</h2>
+          <div class="photo-slots">
+            <div><h3>Full body</h3><img id="photo-body" alt=""><label class="btn">Upload<input type="file" accept="image/*" data-photo="body" hidden></label></div>
+            <div><h3>Face</h3><img id="photo-face" alt=""><label class="btn">Upload<input type="file" accept="image/*" data-photo="face" hidden></label></div>
+          </div>
+          <p class="note">Stored encrypted on this machine. They never leave it.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="stylist" class="tab">
+      <form id="event-form" class="card">
+        <h2>Describe the event</h2>
+        <label>What's happening?<textarea name="description" rows="2" placeholder="Friend's sangeet, evening, outdoors, want to look elegant"></textarea></label>
+        <div class="row">
+          <label>Occasion <select name="occasion"></select></label>
+          <label>Time <select name="time_of_day"></select></label>
+          <label>Setting <input name="setting" placeholder="outdoors"></label>
+          <label>Weather <input name="weather" placeholder="warm"></label>
+          <label>Vibe <input name="vibe" placeholder="elegant"></label>
+        </div>
+        <button class="btn" type="submit">Suggest 3 looks</button>
+        <span id="stylist-msg" class="note"></span>
+      </form>
+      <div id="looks" class="looks"></div>
+    </section>
+
+    <section id="coach" class="tab">
+      <div id="coach-root"></div>
+    </section>
+  </main>
+
+  <dialog id="edit-dialog">
+    <form method="dialog" id="edit-form">
+      <h2>Edit item</h2>
+      <label>Name<input name="name"></label>
+      <label>Kind <select name="kind"></select></label>
+      <label>Category <select name="category"></select></label>
+      <label>Pattern <select name="pattern"></select></label>
+      <label>Occasions (hold Ctrl to pick several)<select name="occasions" multiple size="6"></select></label>
+      <label>Formality (1-5)<input name="formality" type="number" min="1" max="5"></label>
+      <label>Season <select name="season"></select></label>
+      <label>Shade (makeup)<input name="shade" type="color"></label>
+      <label>Notes<textarea name="notes" rows="2"></textarea></label>
+      <div class="row">
+        <button class="btn" value="save">Save</button>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn danger" id="delete-item" type="button">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="view-dialog"><div id="view-body"></div><form method="dialog"><button class="btn ghost">Close</button></form></dialog>
+
   <script type="module" src="/static/app.js"></script>
 </body>
 </html>

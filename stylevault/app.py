@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import stylist, vision
+from . import routes_items, stylist, vision
 from .config import Settings
 from .db import Database
 from .taxonomy import taxonomy_payload
@@ -34,6 +34,8 @@ def create_app(settings: Settings, passphrase: str) -> FastAPI:
     @app.get("/api/taxonomy")
     def taxonomy() -> dict:
         return taxonomy_payload()
+
+    routes_items.register(app)
 
     @app.get("/")
     def index() -> FileResponse:
