@@ -31,12 +31,19 @@ def resize_max_side(image: Image.Image, max_side: int = MAX_SIDE) -> Image.Image
     return image
 
 
+@lru_cache(maxsize=1)
+def _rembg_session():
+    from rembg import new_session
+
+    return new_session("u2net")
+
+
 def remove_background(image: Image.Image) -> tuple[Image.Image, bool]:
     if not ml_status()["rembg"]:
         return image.convert("RGBA"), False
     from rembg import remove
 
-    return remove(image.convert("RGBA")), True
+    return remove(image.convert("RGBA"), session=_rembg_session()), True
 
 
 @lru_cache(maxsize=1)
